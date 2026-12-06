@@ -56,16 +56,8 @@ urgency for approval notifications.
 
 ## Install
 
-Install locally:
-
 ```bash
-zot ext install /path/to/zot-notify
-```
-
-Or load it for one session without installing:
-
-```bash
-zot --ext /path/to/zot-notify
+zot ext install https://github.com/unlight/zot-notify
 ```
 
 On the first run zot executes `cargo run --quiet --locked` and waits for Cargo
