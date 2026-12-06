@@ -117,4 +117,4 @@ After editing the extension, run `/reload-ext` in zot or restart zot.
 
 ## License
 
-MIT
+[MIT](https://opensource.org/licenses/MIT), Copyright (c) 2026
