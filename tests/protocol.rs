@@ -42,7 +42,7 @@ fn handshake_panel_and_shutdown() {
 
     let hello = read_frame(&mut stdout);
     assert_eq!(hello["type"], "hello");
-    assert_eq!(hello["name"], "notifier");
+    assert_eq!(hello["name"], "notify");
 
     send_frame(
         &mut stdin,
@@ -60,17 +60,17 @@ fn handshake_panel_and_shutdown() {
 
     send_frame(
         &mut stdin,
-        json!({"type": "command_invoked", "id": "cmd-1", "name": "notifier", "args": ""}),
+        json!({"type": "command_invoked", "id": "cmd-1", "name": "notify", "args": ""}),
     );
 
     let response = read_frame(&mut stdout);
     assert_eq!(response["type"], "command_response");
     assert_eq!(response["action"], "open_panel");
-    assert_eq!(response["open_panel"]["id"], "notifier-settings");
+    assert_eq!(response["open_panel"]["id"], "notify-settings");
 
     send_frame(
         &mut stdin,
-        json!({"type": "panel_key", "panel_id": "notifier-settings", "key": "down"}),
+        json!({"type": "panel_key", "panel_id": "notify-settings", "key": "down"}),
     );
 
     let panel = read_frame(&mut stdout);

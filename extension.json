@@ -1,9 +1,9 @@
 {
-  "name": "notifier",
+  "name": "notify",
   "version": "0.1.0",
   "exec": "cargo",
   "args": ["run", "--quiet", "--locked"],
   "language": "rust",
-  "description": "Native Linux notifications and a sound when a turn ends or zot needs approval, configurable via /notifier.",
+  "description": "Native Linux notifications and a sound when a turn ends or zot needs approval, configurable via /notify.",
   "enabled": true
 }

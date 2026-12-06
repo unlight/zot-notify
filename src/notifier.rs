@@ -135,7 +135,7 @@ fn truncate(text: &str, max_chars: usize) -> String {
 }
 
 pub fn log(message: &str) {
-    eprintln!("[notifier] {message}");
+    eprintln!("[notify] {message}");
 }
 
 #[cfg(test)]

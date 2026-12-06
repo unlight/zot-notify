@@ -7,9 +7,9 @@ use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
-const EXTENSION_NAME: &str = "notifier";
-const COMMAND_NAME: &str = "notifier";
-const PANEL_ID: &str = "notifier-settings";
+const EXTENSION_NAME: &str = "notify";
+const COMMAND_NAME: &str = "notify";
+const PANEL_ID: &str = "notify-settings";
 const ROW_TEST: usize = 2;
 const ROW_COUNT: usize = 3;
 
@@ -48,7 +48,7 @@ impl App {
     fn panel(&self) -> Value {
         json!({
             "id": PANEL_ID,
-            "title": "Notifier",
+            "title": "Notify",
             "lines": self.panel_lines(),
             "footer": "up/down: select · enter: toggle · t: test · esc: close",
         })
@@ -58,7 +58,7 @@ impl App {
         json!({
             "type": "panel_render",
             "panel_id": PANEL_ID,
-            "title": "Notifier",
+            "title": "Notify",
             "lines": self.panel_lines(),
             "footer": "up/down: select · enter: toggle · t: test · esc: close",
         })
