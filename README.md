@@ -1,7 +1,7 @@
 # zot-notify
 
-A [zot](https://github.com/patriceckhart/zot) extension for Linux Mint that shows
-native desktop notifications when the model finishes a reply or zot needs tool
+A [zot](https://github.com/patriceckhart/zot) extension for Linux desktops that
+shows native notifications when the model finishes a reply or zot needs tool
 approval.
 
 It is similar to [zot-notifier](https://github.com/patriceckhart/zot-notifier),
@@ -43,17 +43,16 @@ sound hint:
   `--hint=boolean:suppress-sound:true`, so the notification is silent where the
   desktop supports the hint.
 
-On Linux Mint with Cinnamon this is Cinnamon's notification sound. Other desktops
-may play a different sound or no sound at all, depending on their settings and
-notification daemon. Cinnamon ignores `suppress-sound` for critical
-notifications, so the extension uses normal urgency for approval notifications.
+The desktop notification daemon decides whether to play a sound, which sound to
+play, and whether it honors `suppress-sound`. Some daemons also ignore
+`suppress-sound` for critical notifications, so the extension uses normal
+urgency for approval notifications.
 
 ## Requirements
 
-- Linux Mint with Cinnamon, or another Linux desktop with freedesktop
-  notifications.
+- A Linux desktop with freedesktop notifications.
 - Rust and Cargo in `$PATH`.
-- `notify-send` from the `libnotify-bin` package.
+- `notify-send` from libnotify.
 
 ## Install
 
