@@ -188,7 +188,8 @@ impl App {
             summary: "zot needs approval".into(),
             body,
             icon: "dialog-warning",
-            urgency: "critical",
+            // Cinnamon ignores suppress-sound for critical notifications.
+            urgency: "normal",
         });
     }
 }

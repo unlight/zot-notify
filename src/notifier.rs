@@ -66,6 +66,7 @@ fn show_desktop(action: &Action) {
         .arg("--app-name=zot")
         .arg(format!("--icon={}", action.icon))
         .arg(format!("--urgency={}", action.urgency))
+        .arg("--hint=boolean:suppress-sound:true")
         .arg("--expire-time=8000")
         .arg(&action.summary)
         .arg(&action.body)
