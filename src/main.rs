@@ -1,3 +1,8 @@
+//! zot extension entry point for the `notify` command.
+//!
+//! Flow: send `hello`, wait for `hello_ack`, register events and the slash
+//! command, then handle lifecycle events, panel keys, and shutdown.
+
 mod config;
 mod notifier;
 
@@ -7,12 +12,17 @@ use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
+// The extension name and command must match extension.json.
 const EXTENSION_NAME: &str = "notify";
 const COMMAND_NAME: &str = "notify";
+// The panel id must stay stable while the panel is open.
 const PANEL_ID: &str = "notify-settings";
+// Rows in the /notify settings panel.
 const ROW_TEST: usize = 2;
 const ROW_COUNT: usize = 3;
 
+/// Per-session state: settings, notification worker, panel cursor, and the
+/// latest assistant text used for the finished-turn notification.
 struct App {
   config: Config,
   config_path: PathBuf,
@@ -22,6 +32,8 @@ struct App {
 }
 
 impl App {
+  /// Creates the app state and starts the notification worker.
+  /// The config path starts at the process cwd and may be overridden by hello_ack.
   fn new() -> Self {
     let dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let config_path = dir.join("config.json");
@@ -35,6 +47,7 @@ impl App {
     }
   }
 
+  /// Switches config storage to zot's data_dir when it differs from cwd.
   fn set_data_dir(&mut self, dir: &Path) {
     let config_path = dir.join("config.json");
     if config_path == self.config_path {
@@ -45,6 +58,7 @@ impl App {
     self.config = Config::load(&self.config_path);
   }
 
+  /// Builds the open_panel payload returned by `/notify`.
   fn panel(&self) -> Value {
     json!({
         "id": PANEL_ID,
@@ -54,6 +68,7 @@ impl App {
     })
   }
 
+  /// Builds a redraw frame for an already open panel.
   fn panel_frame(&self) -> Value {
     json!({
         "type": "panel_render",
@@ -64,6 +79,7 @@ impl App {
     })
   }
 
+  /// Renders panel rows; `marker` shows the selected row.
   fn panel_lines(&self) -> Vec<String> {
     vec![
       format!(
@@ -80,6 +96,7 @@ impl App {
     ]
   }
 
+  /// Returns the cursor marker for a panel row.
   fn marker(&self, row: usize) -> &'static str {
     if row == self.selected {
       ">"
@@ -88,10 +105,12 @@ impl App {
     }
   }
 
+  /// Moves the panel cursor with wrap-around.
   fn move_selection(&mut self, delta: isize) {
     self.selected = (self.selected as isize + delta).rem_euclid(ROW_COUNT as isize) as usize;
   }
 
+  /// Toggles the selected setting or sends a test notification.
   fn activate_selected(&mut self) {
     match self.selected {
       0 => self.config.desktop = !self.config.desktop,
@@ -107,6 +126,7 @@ impl App {
     }
   }
 
+  /// Queues a test notification; returns false when desktop alerts are off.
   fn send_test(&self) -> bool {
     if !self.config.desktop {
       return false;
@@ -122,13 +142,16 @@ impl App {
     true
   }
 
+  /// Handles the lifecycle events this extension subscribes to.
   fn handle_event(&mut self, frame: &Value) {
     match frame["event"].as_str().unwrap_or_default() {
+      // Keep the latest visible assistant text for the final turn_end.
       "assistant_message" => {
         if let Some(text) = frame["text"].as_str() {
           self.last_assistant = text.to_owned();
         }
       }
+      // Notify only on a normal finish, not on tool-use steps or errors.
       "turn_end" => {
         let text = std::mem::take(&mut self.last_assistant);
         let stop = frame["stop"].as_str().unwrap_or_default();
@@ -146,6 +169,7 @@ impl App {
         let preview = frame["tool_preview"].as_str().unwrap_or_default();
         self.notify_approval(tool, preview);
       }
+      // Do not leak a previous reply into the next session.
       "session_end" => {
         self.last_assistant.clear();
       }
@@ -153,11 +177,13 @@ impl App {
     }
   }
 
+  /// Sends the finished-turn notification with a short body preview.
   fn notify_finished(&self, text: &str) {
     if !self.config.desktop {
       return;
     }
 
+    // A turn can end without visible assistant text.
     let body = if text.trim().is_empty() {
       "Turn finished.".to_owned()
     } else {
@@ -173,6 +199,7 @@ impl App {
     });
   }
 
+  /// Sends a notification for an interactive tool approval request.
   fn notify_approval(&self, tool: &str, preview: &str) {
     if !self.config.desktop {
       return;
@@ -195,6 +222,7 @@ impl App {
   }
 }
 
+/// Formats a boolean for the settings panel.
 fn on_off(enabled: bool) -> &'static str {
   if enabled {
     "on"
@@ -203,11 +231,13 @@ fn on_off(enabled: bool) -> &'static str {
   }
 }
 
+/// Writes one JSON frame and flushes it so zot receives it immediately.
 fn send(output: &mut impl Write, frame: &Value) -> io::Result<()> {
   writeln!(output, "{frame}")?;
   output.flush()
 }
 
+/// Handles `/notify` (open panel) and `/notify test` (send a test alert).
 fn handle_command(app: &mut App, frame: &Value) -> Value {
   let id = frame["id"].clone();
   let args = frame["args"].as_str().unwrap_or_default().trim();
@@ -234,6 +264,7 @@ fn handle_command(app: &mut App, frame: &Value) -> Value {
   })
 }
 
+/// Process entry point. Protocol work happens in `run`.
 fn main() {
   if let Err(err) = run() {
     notifier::log(&format!("fatal: {err}"));
@@ -241,6 +272,7 @@ fn main() {
   }
 }
 
+/// Runs the zot protocol loop until stdin closes or zot sends shutdown.
 fn run() -> Result<(), Box<dyn std::error::Error>> {
   let stdin = io::stdin();
   let mut input = stdin.lock();
@@ -249,6 +281,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
   let mut app = App::new();
   let mut line = String::new();
 
+  // The first frame must be hello; zot sends hello_ack in response.
   send(
     &mut output,
     &json!({
@@ -259,6 +292,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }),
   )?;
 
+  // Every line is one JSON object; unknown frame types are ignored.
   loop {
     line.clear();
     if input.read_line(&mut line)? == 0 {
@@ -279,6 +313,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     match frame["type"].as_str().unwrap_or_default() {
+      // zot confirms the handshake and reports where extension state lives.
       "hello_ack" => {
         if let Some(dir) = frame
           .get("data_dir")
@@ -288,6 +323,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
           app.set_data_dir(Path::new(dir));
         }
 
+        // Observe only the events needed for finished-turn and approval alerts.
         send(
           &mut output,
           &json!({
@@ -295,6 +331,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
               "events": ["assistant_message", "turn_end", "tool_confirmation_requested"],
           }),
         )?;
+        // Register the slash command, then mark initial registration complete.
         send(
           &mut output,
           &json!({
@@ -310,6 +347,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let response = handle_command(&mut app, &frame);
         send(&mut output, &response)?;
       }
+      // Keyboard input is delivered only while our panel is focused.
       "panel_key" => {
         if frame["panel_id"].as_str() != Some(PANEL_ID) {
           continue;
@@ -335,11 +373,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
           _ => {}
         }
       }
+      // Forget transient panel state when zot closes the panel.
       "panel_close" => {
         if frame["panel_id"].as_str() == Some(PANEL_ID) {
           app.selected = 0;
         }
       }
+      // Acknowledge shutdown so zot can exit without killing the process.
       "shutdown" => {
         send(&mut output, &json!({"type": "shutdown_ack"}))?;
         break;

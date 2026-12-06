@@ -1,20 +1,25 @@
+//! End-to-end protocol test: handshake, command registration, panel, shutdown.
+
 use serde_json::{json, Value};
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// Reads one newline-delimited JSON frame from the extension.
 fn read_frame(reader: &mut BufReader<impl std::io::Read>) -> Value {
   let mut line = String::new();
   reader.read_line(&mut line).unwrap();
   serde_json::from_str(line.trim()).unwrap()
 }
 
+/// Writes one JSON frame to the extension and flushes it.
 fn send_frame(writer: &mut impl Write, frame: Value) {
   writeln!(writer, "{frame}").unwrap();
   writer.flush().unwrap();
 }
 
+/// Verifies the startup handshake, /notify panel, and graceful shutdown.
 #[test]
 fn handshake_panel_and_shutdown() {
   let nanos = SystemTime::now()
