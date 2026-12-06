@@ -4,6 +4,6 @@
   "exec": "cargo",
   "args": ["run", "--quiet", "--locked"],
   "language": "rust",
-  "description": "Native Linux notifications and a sound when a turn ends or zot needs approval, configurable via /notify.",
+  "description": "Native Linux notifications and a sound when a turn ends or zot needs approval, configurable via /notify",
   "enabled": true
 }
