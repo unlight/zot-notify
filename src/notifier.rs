@@ -1,18 +1,10 @@
-use std::io::ErrorKind;
-use std::path::Path;
 use std::process::Command;
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
 const MAX_BODY_CHARS: usize = 180;
-const SOUND_FILES: &[&str] = &[
-  "/usr/share/sounds/freedesktop/stereo/complete.oga",
-  "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga",
-  "/usr/share/sounds/freedesktop/stereo/bell.oga",
-];
 
 pub struct Action {
-  pub desktop: bool,
   pub sound: bool,
   pub summary: String,
   pub body: String,
@@ -31,7 +23,7 @@ impl Notifier {
       .name("zot-notify".into())
       .spawn(move || {
         while let Ok(action) = rx.recv() {
-          run(action);
+          show_desktop(&action);
         }
       });
 
@@ -43,31 +35,14 @@ impl Notifier {
   }
 
   pub fn send(&self, action: Action) {
-    if !action.desktop && !action.sound {
-      return;
-    }
     if self.tx.send(action).is_err() {
       log("notification worker is not running");
     }
   }
 }
 
-fn run(action: Action) {
-  if action.desktop {
-    show_desktop(&action);
-  }
-  if action.sound {
-    play_sound();
-  }
-}
-
 fn show_desktop(action: &Action) {
-  let result = Command::new("notify-send")
-    .arg("--app-name=zot")
-    .arg(format!("--icon={}", action.icon))
-    .arg(format!("--urgency={}", action.urgency))
-    .arg("--hint=boolean:suppress-sound:true")
-    .arg("--expire-time=8000")
+  let result = desktop_command(action)
     .arg(&action.summary)
     .arg(&action.body)
     .status();
@@ -79,31 +54,19 @@ fn show_desktop(action: &Action) {
   }
 }
 
-fn play_sound() {
-  for player in ["paplay", "pw-play"] {
-    for path in SOUND_FILES {
-      if Path::new(path).exists() && command_ok(player, &[path]) {
-        return;
-      }
-    }
+fn desktop_command(action: &Action) -> Command {
+  let mut command = Command::new("notify-send");
+  command
+    .arg("--app-name=zot")
+    .arg(format!("--icon={}", action.icon))
+    .arg(format!("--urgency={}", action.urgency))
+    .arg("--expire-time=8000");
+
+  if !action.sound {
+    command.arg("--hint=boolean:suppress-sound:true");
   }
 
-  if command_ok("canberra-gtk-play", &["-i", "complete"]) {
-    return;
-  }
-
-  log("no working sound player found (tried paplay, pw-play, canberra-gtk-play)");
-}
-
-fn command_ok(program: &str, args: &[&str]) -> bool {
-  match Command::new(program).args(args).status() {
-    Ok(status) => status.success(),
-    Err(err) if err.kind() == ErrorKind::NotFound => false,
-    Err(err) => {
-      log(&format!("failed to run {program}: {err}"));
-      false
-    }
-  }
+  command
 }
 
 pub fn summarize(text: &str) -> String {
@@ -142,6 +105,37 @@ pub fn log(message: &str) {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  fn action(sound: bool) -> Action {
+    Action {
+      sound,
+      summary: "zot finished".into(),
+      body: "done".into(),
+      icon: "dialog-information",
+      urgency: "normal",
+    }
+  }
+
+  fn args_for(sound: bool) -> Vec<String> {
+    desktop_command(&action(sound))
+      .get_args()
+      .map(|arg| arg.to_string_lossy().into_owned())
+      .collect()
+  }
+
+  #[test]
+  fn sound_off_asks_cinnamon_to_stay_silent() {
+    let args = args_for(false);
+
+    assert!(args.contains(&"--hint=boolean:suppress-sound:true".to_owned()));
+  }
+
+  #[test]
+  fn sound_on_uses_cinnamon_notification_sound() {
+    let args = args_for(true);
+
+    assert!(!args.iter().any(|arg| arg.contains("suppress-sound")));
+  }
 
   #[test]
   fn summarize_collapses_whitespace() {

@@ -75,7 +75,7 @@ fn handshake_panel_and_shutdown() {
 
   let panel = read_frame(&mut stdout);
   assert_eq!(panel["type"], "panel_render");
-  assert_eq!(panel["lines"][1], "> Sound: off");
+  assert_eq!(panel["lines"][1], "> Cinnamon sound: off");
   assert_eq!(panel["lines"][0], "  Desktop notifications: off");
 
   send_frame(&mut stdin, json!({"type": "shutdown"}));

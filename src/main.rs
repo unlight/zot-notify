@@ -71,7 +71,11 @@ impl App {
         self.marker(0),
         on_off(self.config.desktop)
       ),
-      format!("{} Sound: {}", self.marker(1), on_off(self.config.sound)),
+      format!(
+        "{} Cinnamon sound: {}",
+        self.marker(1),
+        on_off(self.config.sound)
+      ),
       format!("{} Send test notification", self.marker(ROW_TEST)),
     ]
   }
@@ -104,15 +108,14 @@ impl App {
   }
 
   fn send_test(&self) -> bool {
-    if !self.config.desktop && !self.config.sound {
+    if !self.config.desktop {
       return false;
     }
 
     self.notifier.send(Action {
-      desktop: self.config.desktop,
       sound: self.config.sound,
       summary: "zot test notification".into(),
-      body: "Desktop notifications and sound are working.".into(),
+      body: "Native desktop notifications are working.".into(),
       icon: "dialog-information",
       urgency: "normal",
     });
@@ -151,7 +154,7 @@ impl App {
   }
 
   fn notify_finished(&self, text: &str) {
-    if !self.config.desktop && !self.config.sound {
+    if !self.config.desktop {
       return;
     }
 
@@ -162,7 +165,6 @@ impl App {
     };
 
     self.notifier.send(Action {
-      desktop: self.config.desktop,
       sound: self.config.sound,
       summary: "zot finished".into(),
       body,
@@ -172,7 +174,7 @@ impl App {
   }
 
   fn notify_approval(&self, tool: &str, preview: &str) {
-    if !self.config.desktop && !self.config.sound {
+    if !self.config.desktop {
       return;
     }
 
@@ -183,7 +185,6 @@ impl App {
     };
 
     self.notifier.send(Action {
-      desktop: self.config.desktop,
       sound: self.config.sound,
       summary: "zot needs approval".into(),
       body,
@@ -215,7 +216,7 @@ fn handle_command(app: &mut App, frame: &Value) -> Value {
     let message = if app.send_test() {
       "Test notification sent."
     } else {
-      "Both desktop notifications and sound are disabled."
+      "Desktop notifications are disabled; Cinnamon sound requires them."
     };
     return json!({
         "type": "command_response",

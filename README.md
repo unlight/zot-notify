@@ -1,28 +1,29 @@
 # zot-notify
 
-Расширение [zot](https://github.com/patriceckhart/zot) для Linux Mint: показывает
-нативное уведомление рабочего стола и проигрывает звук, когда модель закончила
-ответ или zot ждёт подтверждения инструмента.
+A [zot](https://github.com/patriceckhart/zot) extension for Linux Mint that shows
+native desktop notifications when the model finishes a reply or zot needs tool
+approval.
 
-Аналог [zot-notifier](https://github.com/patriceckhart/zot-notifier), но с
-визуальными уведомлениями через `notify-send` и отдельными переключателями для
-звука и уведомлений.
+It is similar to [zot-notifier](https://github.com/patriceckhart/zot-notifier),
+but adds visual notifications through `notify-send`. Cinnamon plays the
+notification sound itself; the extension does not run `paplay` or any other
+audio player.
 
-## Что делает
+## What it does
 
-- `turn_end` со `stop: "end"`: уведомление «zot finished» с началом ответа
-  модели и короткий звук.
-- `tool_confirmation_requested`: уведомление «zot needs approval» с именем
-  инструмента и его превью, плюс звук.
-- Пропускает промежуточные tool-use шаги, ошибки и прерванные ходы.
-- `/notify` открывает панель настроек:
-  - `up` / `down`: выбор строки;
-  - `enter`: переключить уведомления, звук или отправить тест;
-  - `t`: отправить тестовое уведомление;
-  - `esc`: закрыть панель.
-- `/notify test`: отправить тестовое уведомление без открытия панели.
+- `turn_end` with `stop: "end"`: shows a "zot finished" notification with the
+  beginning of the model reply.
+- `tool_confirmation_requested`: shows a "zot needs approval" notification with
+  the tool name and its preview.
+- Skips intermediate tool-use steps, errors, and aborted turns.
+- `/notify` opens the settings panel:
+  - `up` / `down`: select a row;
+  - `enter`: toggle notifications, toggle Cinnamon sound, or send a test;
+  - `t`: send a test notification;
+  - `esc`: close the panel.
+- `/notify test`: send a test notification without opening the panel.
 
-Настройки сохраняются в `config.json` рядом с расширением:
+Settings are stored in `config.json` next to the extension:
 
 ```json
 {
@@ -31,41 +32,51 @@
 }
 ```
 
-## Требования
+## How sound works
 
-- Linux Mint / Cinnamon (подойдёт любой Linux с freedesktop-уведомлениями).
-- Rust и Cargo в `$PATH`.
-- `notify-send` (пакет `libnotify-bin`).
-- Один из плееров: `paplay` (пакет `pulseaudio-utils`), `pw-play` или
-  `canberra-gtk-play`.
+The extension never plays audio by itself. It only controls the notification
+sound hint:
 
-Звук берётся из системной темы freedesktop, отдельный аудиофайл не нужен.
+- `sound: true`: no `suppress-sound` hint, so Cinnamon plays its normal
+  notification sound.
+- `sound: false`: `notify-send` receives
+  `--hint=boolean:suppress-sound:true`, so Cinnamon keeps the notification
+  silent.
 
-## Установка
+Cinnamon ignores `suppress-sound` for critical notifications, so the extension
+uses normal urgency for approval notifications.
 
-Локальная установка:
+## Requirements
+
+- Linux Mint with Cinnamon, or another Linux desktop with freedesktop
+  notifications.
+- Rust and Cargo in `$PATH`.
+- `notify-send` from the `libnotify-bin` package.
+
+## Install
+
+Install locally:
 
 ```bash
 zot ext install /path/to/zot-notify
 ```
 
-Или запуск без установки, только на одну сессию:
+Or load it for one session without installing:
 
 ```bash
 zot --ext /path/to/zot-notify
 ```
 
-При первом запуске zot выполняет `cargo run --quiet --locked` и ждёт, пока
-Cargo соберёт расширение. Первая сборка может занять несколько секунд, поэтому
-запуск zot будет ждать её завершения. Последующие запуски используют
-инкрементальную сборку.
+On the first run zot executes `cargo run --quiet --locked` and waits for Cargo
+to build the extension. The first build can take a few seconds, so zot startup
+waits for it. Later runs use incremental compilation.
 
-Оригинальный `zot-notifier` регистрирует `/notifier`, а это расширение
-регистрирует `/notify`, поэтому они могут работать одновременно.
+The original `zot-notifier` registers `/notifier`, while this extension
+registers `/notify`, so both can coexist.
 
-## Ручной запуск и разработка
+## Development
 
-zot сам запускает расширение через `extension.json`:
+zot starts the extension through `extension.json`:
 
 ```json
 {
@@ -74,8 +85,8 @@ zot сам запускает расширение через `extension.json`:
 }
 ```
 
-Запуск `cargo run` вручную без zot отправит `hello` в stdout и завершится по
-EOF на stdin. Это нормально: протокол zot работает через stdin/stdout.
+Running `cargo run` manually without zot prints the `hello` frame to stdout and
+then exits on stdin EOF. This is expected: the zot protocol uses stdin/stdout.
 
 ```bash
 cargo test
@@ -83,23 +94,27 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-## Файлы
+After editing the extension, run `/reload-ext` in zot or restart zot.
 
-| Файл | Назначение |
+## Files
+
+| File | Purpose |
 |---|---|
-| `extension.json` | манифест расширения |
-| `src/main.rs` | протокол zot, события, панель `/notify` |
-| `src/config.rs` | загрузка и сохранение настроек |
-| `src/notifier.rs` | `notify-send`, звук и подготовка текста |
-| `config.json` | создаётся при первом изменении настроек |
+| `extension.json` | extension manifest |
+| `src/main.rs` | zot protocol, events, and the `/notify` panel |
+| `src/config.rs` | loading and saving settings |
+| `src/notifier.rs` | `notify-send` invocation and text preparation |
+| `config.json` | created after the first settings change |
 
-## Ограничения
+## Limitations
 
-- Только Linux: используются `notify-send` и системные звуки freedesktop.
-- Уведомление показывает начало ответа модели, а не весь текст.
-- Если `notify-send` или плеер недоступны, ошибка пишется в
+- Linux only: notifications are sent through `notify-send`.
+- The notification shows the beginning of the model reply, not the full text.
+- Sound belongs to the Cinnamon notification. If `Desktop notifications` is
+  disabled, there is no notification and therefore no sound.
+- If `notify-send` is unavailable, the error is written to
   `$ZOT_HOME/logs/ext-notify.log`.
 
-## Лицензия
+## License
 
 MIT
