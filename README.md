@@ -5,9 +5,9 @@ native desktop notifications when the model finishes a reply or zot needs tool
 approval.
 
 It is similar to [zot-notifier](https://github.com/patriceckhart/zot-notifier),
-but adds visual notifications through `notify-send`. Cinnamon plays the
-notification sound itself; the extension does not run `paplay` or any other
-audio player.
+but adds visual notifications through `notify-send`. The desktop notification
+daemon plays its configured sound; the extension does not run `paplay` or any
+other audio player.
 
 ## What it does
 
@@ -18,7 +18,7 @@ audio player.
 - Skips intermediate tool-use steps, errors, and aborted turns.
 - `/notify` opens the settings panel:
   - `up` / `down`: select a row;
-  - `enter`: toggle notifications, toggle Cinnamon sound, or send a test;
+  - `enter`: toggle notifications, toggle notification sound, or send a test;
   - `t`: send a test notification;
   - `esc`: close the panel.
 - `/notify test`: send a test notification without opening the panel.
@@ -37,14 +37,16 @@ Settings are stored in `config.json` next to the extension:
 The extension never plays audio by itself. It only controls the notification
 sound hint:
 
-- `sound: true`: no `suppress-sound` hint, so Cinnamon plays its normal
+- `sound: true`: no `suppress-sound` hint, so the desktop uses its normal
   notification sound.
 - `sound: false`: `notify-send` receives
-  `--hint=boolean:suppress-sound:true`, so Cinnamon keeps the notification
-  silent.
+  `--hint=boolean:suppress-sound:true`, so the notification is silent where the
+  desktop supports the hint.
 
-Cinnamon ignores `suppress-sound` for critical notifications, so the extension
-uses normal urgency for approval notifications.
+On Linux Mint with Cinnamon this is Cinnamon's notification sound. Other desktops
+may play a different sound or no sound at all, depending on their settings and
+notification daemon. Cinnamon ignores `suppress-sound` for critical
+notifications, so the extension uses normal urgency for approval notifications.
 
 ## Requirements
 
@@ -110,8 +112,9 @@ After editing the extension, run `/reload-ext` in zot or restart zot.
 
 - Linux only: notifications are sent through `notify-send`.
 - The notification shows the beginning of the model reply, not the full text.
-- Sound belongs to the Cinnamon notification. If `Desktop notifications` is
-  disabled, there is no notification and therefore no sound.
+- Sound is controlled by the desktop notification daemon and depends on the
+  user's desktop settings. If `Desktop notifications` is disabled, there is no
+  notification and therefore no sound.
 - If `notify-send` is unavailable, the error is written to
   `$ZOT_HOME/logs/ext-notify.log`.
 

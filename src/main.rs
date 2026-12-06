@@ -72,7 +72,7 @@ impl App {
         on_off(self.config.desktop)
       ),
       format!(
-        "{} Cinnamon sound: {}",
+        "{} Notification sound: {}",
         self.marker(1),
         on_off(self.config.sound)
       ),
@@ -189,7 +189,7 @@ impl App {
       summary: "zot needs approval".into(),
       body,
       icon: "dialog-warning",
-      // Cinnamon ignores suppress-sound for critical notifications.
+      // Some daemons ignore suppress-sound for critical notifications.
       urgency: "normal",
     });
   }
@@ -216,7 +216,7 @@ fn handle_command(app: &mut App, frame: &Value) -> Value {
     let message = if app.send_test() {
       "Test notification sent."
     } else {
-      "Desktop notifications are disabled; Cinnamon sound requires them."
+      "Desktop notifications are disabled; notification sound requires them."
     };
     return json!({
         "type": "command_response",

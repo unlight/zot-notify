@@ -124,14 +124,14 @@ mod tests {
   }
 
   #[test]
-  fn sound_off_asks_cinnamon_to_stay_silent() {
+  fn sound_off_asks_desktop_to_stay_silent() {
     let args = args_for(false);
 
     assert!(args.contains(&"--hint=boolean:suppress-sound:true".to_owned()));
   }
 
   #[test]
-  fn sound_on_uses_cinnamon_notification_sound() {
+  fn sound_on_uses_desktop_notification_sound() {
     let args = args_for(true);
 
     assert!(!args.iter().any(|arg| arg.contains("suppress-sound")));
